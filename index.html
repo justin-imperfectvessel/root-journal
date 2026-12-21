@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script>window.APP_BUILD = "2026-11-15 11:18";</script>
+<script>window.APP_BUILD = "2026-12-20 21:53";</script>
 <title>Case File</title>
 <meta name="description" content="Build the case for your gut: a daily SIBO/IMO journal with experiments, breath tracking, protocol comparisons and a root-cause finder.">
 <meta name="theme-color" content="#FFFFFF">
@@ -385,6 +385,22 @@ svg .bsdot.b1, svg .bsdot.b2 { fill: var(--ink); } svg .bsdot.b3, svg .bsdot.b4 
 .meal-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .meal-add .chip { min-height: 34px; padding: 5px 13px 5px 12px; }
 .meal-add .chip.again { border-style: dashed; }
+.plan-row .row-label b { font-weight: 700; }
+.plan-row .row-sub { line-height: 1.4; }
+.ft-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ft-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: var(--line-thin) solid var(--ink); border-radius: 10px; font-size: 12px; min-width: 0; }
+.ft-day b { font-weight: 700; font-size: 13px; }
+.ft-day i { font-style: normal; color: var(--ink-2); }
+.ft-day.in { background: var(--ink); color: var(--paper); }
+.ft-day.in i { color: var(--paper); opacity: .8; }
+.ft-day.now { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ft-day.off { text-decoration: line-through; }
+.ft-today .row-label { font-weight: 600; }
+.ft-verdict { font-weight: 700; }
+.ft-verdict.bad { text-decoration: underline; }
+.wk-actions { justify-content: flex-end; gap: 6px; }
+.check-q { gap: 12px; align-items: flex-start; }
+.check-q input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--ink); }
 .meal-head { padding-top: 14px; padding-bottom: 4px; }
 .meal-head .row-label { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .meal-head .row-value { font-size: 13px; font-weight: 700; }
@@ -557,6 +573,7 @@ input.filled { background: var(--pop) !important; border-radius: 6px; padding: 2
 <script src="nutrition.js"></script>
 <script src="meals.js"></script>
 <script src="foodcheck.js"></script>
+<script src="review.js"></script>
 <script src="supplements.js"></script>
 <script src="report.js"></script>
 <script src="results.js"></script>

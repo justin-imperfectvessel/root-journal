@@ -79,7 +79,7 @@ function pageTitle(p) {
   if (p.k === "insight") return "Insight";
   if (p.k === "protocheck") return "Protocol check";
   if (p.k === "nutrition") return "Nutrition";
-  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI" }[p.k] || "";
+  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
 }
 
 // ---------- render ----------
@@ -104,7 +104,7 @@ function render() {
   const v = $("#view");
   if (UI.loading) { v.innerHTML = `<div class="loading"><span class="spinner"></span></div>`; return; }
   let html;
-  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
+  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
   else html = ({ today: viewToday, trends: viewTrends, protocols: viewProtocols, insights: viewInsights, more: viewMore })[UI.tab]();
   v.innerHTML = (Store.mode === "demo" && !p ? `<div class="demo-pill"><span>Sample data · nothing is saved</span><button type="button" class="textbtn" data-act="exitDemo">Exit</button></div>` : "") + html;
   if (UI.tab === "insights" && !p && UI.aiText) paintAI();
@@ -180,6 +180,7 @@ function viewToday() {
   const empty = !S.profile.library.length && !Object.keys(S.days).length && Store.mode !== "demo";
   let h = largeTitle(isToday ? "Today" : esc(parseD(date).toLocaleDateString(undefined, { weekday: "long" })), esc(fmtDate(date, { month: "long", day: "numeric", year: date.slice(0, 4) === t.slice(0, 4) ? undefined : "numeric" })));
   h += weekStrip();
+  if (!empty) h += planHtml(date) + weekCardHtml(date);
   h += `<button type="button" class="btn filled block voice-btn" data-act="voiceOpen">${icon("mic")}Tell me about your day</button>`;
   h += `<section class="moods" id="moods" aria-label="How is your gut today?"><h2 class="moods-h">How's your gut ${isToday ? "today" : "this day"}?</h2><div class="moods-row">${FACES.map(f => {
     const on = d.overall != null && f.test(d.overall);
@@ -345,6 +346,7 @@ function viewProtocols() {
   const map = lib();
   const ps = [...S.profile.protocols].sort((a, b) => (b.start || "").localeCompare(a.start || ""));
   let h = largeTitle("Protocols");
+  h += group("", navRow({ label: "Test a food", sub: runningFoodTest() ? `${esc(runningFoodTest().label)} test running` : "3 days without, 3 days with, 1 without: a clear answer in a week", act: "push", attrs: `data-k="foodtests"` }));
   if (!ps.length) return h + emptyState("No protocols yet", "A protocol is anything you try for a stretch of time: an antimicrobial round, a prokinetic, a diet or meal spacing. Its items become a daily checklist, and the app compares how you did before, during and after.", "New protocol", "newProto");
   const live = ps.filter(p => protoStatus(p) !== "ended");
   const archived = ps.filter(p => protoStatus(p) === "ended").sort((a, b) => (b.end || "").localeCompare(a.end || ""));
@@ -410,6 +412,9 @@ function viewMore() {
       navRow({ label: "Daily reminder", value: r ? fmtTime(r.time) : "Off", act: "push", attrs: `data-k="reminder"` }) +
       `<div class="row field-row"><span class="row-label">FoodMarble units</span>${seg("Units", [["level", "Levels"], ["ppm", "ppm"]], S.profile.settings.unit, "unit")}</div>` +
       (S.profile.settings.colorEarned ? navRow({ label: "Color", value: S.profile.settings.color === "mono" ? "Black and white" : `${colorSteps()} of ${COLOR_STEPS}`, act: "push", attrs: `data-k="color"` }) : "")) +
+    group("Your progress", navRow({ label: "Visit prep", sub: S.profile.visit && S.profile.visit.next ? `Next visit ${fmtDate(S.profile.visit.next, { month: "short", day: "numeric" })}` : "Notes and questions for your naturopath", act: "push", attrs: `data-k="visit"` }) +
+      navRow({ label: "Weekly reviews", sub: "Each week against the one before", act: "push", attrs: `data-k="weeks"` }) +
+      navRow({ label: "Food tests", sub: `${(S.profile.foodTests || []).length || "No"} test${(S.profile.foodTests || []).length === 1 ? "" : "s"} so far`, act: "push", attrs: `data-k="foodtests"` })) +
     group("Learn", navRow({ label: "Research library", sub: `${DRIVERS.length} root causes · ${PROTOCOLS.length} protocols · ${EXPERTS.length} experts`, act: "push", attrs: `data-k="research"` })) +
     group("Data", navRow({ label: "Report for AI", sub: "Everything you've logged, to paste into any AI", act: "push", attrs: `data-k="report"` }) + navRow({ label: "Data & backup", sub: Store.mode === "cloud" ? "Saved to your private account" : Store.mode === "demo" ? "Viewing sample data" : "Saved on this device", act: "push", attrs: `data-k="data"` }) +
       (Store.mode === "demo" ? `<button type="button" class="row action" data-act="exitDemo"><span class="row-label">Exit sample data</span></button>` : `<button type="button" class="row action" data-act="demo"><span class="row-label">Explore with sample data</span></button>`)) +

@@ -805,6 +805,9 @@ function viewInsights() {
   if (top.length || line) h += group("This week", line + top.map(insightRow).join(""), "Each insight shows the evidence behind it. Open one to see why it matters and how to test it.", "week-group");
   else h += group("This week", `<div class="row"><span class="row-sub">Insights appear as your journal, history and protocols build up. A week of logging plus your health history is enough for the first ones.</span></div>`);
 
+  h += group("", navRow({ label: "Weekly reviews", sub: "Better or worse, what stood out, what to do next", act: "push", attrs: `data-k="weeks"` }) +
+    navRow({ label: "Food tests", sub: "Get a clear answer about one food in a week", act: "push", attrs: `data-k="foodtests"` }) +
+    navRow({ label: "Visit prep", sub: "What to bring to your naturopath", act: "push", attrs: `data-k="visit"` }));
   const shown = new Set(top.map(x => x.id));
   for (const [k, name] of INSIGHT_SECTIONS) {
     const xs = vis.filter(x => x.kind === k && !shown.has(x.id));

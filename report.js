@@ -239,6 +239,17 @@ function buildReport(range) {
   }
   if (!labs.length && !res.length) P("None entered.");
 
+  // food tests: 3 days without, 3 with, 1 without
+  const fts = (S.profile.foodTests || []).filter(t => t.start <= todayStr());
+  if (fts.length) {
+    H("Food tests");
+    P("Each test: days 1-3 without the food, days 4-6 with a normal portion, day 7 without (to catch a late reaction). The app compares days 1-3 with days 4-7.");
+    for (const t of fts) {
+      const r = foodTestResult(t);
+      P(`- **${t.label}, ${t.start} to ${ftEnd(t)}:** ${r.verdict === "running" || r.verdict === "planned" ? r.title : `${r.title}. ${r.text}`}${r.lines.length ? ` (${r.lines.join("; ")})` : ""}`);
+    }
+  }
+
   // protocols as a timeline, oldest first, each followed by the app's check
   H("Protocol timeline");
   const timeline = [...A.protoStats].sort((a, b) => (a.p.start || "9999").localeCompare(b.p.start || "9999"));
