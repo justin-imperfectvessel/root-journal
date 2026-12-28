@@ -686,6 +686,9 @@ const RULES = [
     const tr = X.st.trend;
     if (!tr || !tr.conf || tr.conf === "low" || Math.abs(tr.diff) < 1) return null;
     const t = todayStr(), since = addDays(t, -27), better = tr.diff < 0;
+    if (X.fired.has("slide")) return null; // the slide insight says it sooner, and says what changed
+    const sl = watchAt().slide;
+    if (better && sl.good && sl.now != null && sl.now >= sl.best.m + 1.2) return null; // two weeks can average better while the last days are turning
     const started = X.protos.filter(x => x.p.start >= since && x.p.start <= t).map(x => x.p.name);
     const ended = X.protos.filter(x => x.p.end && x.p.end >= since && x.p.end <= t).map(x => x.p.name);
     const syms = X.st.symTrends.filter(s => better ? s.diff <= -1 : s.diff >= 1).sort((a, b) => better ? a.diff - b.diff : b.diff - a.diff).slice(0, 3);
@@ -805,7 +808,7 @@ function viewInsights() {
   if (top.length || line) h += group("This week", line + top.map(insightRow).join(""), "Each insight shows the evidence behind it. Open one to see why it matters and how to test it.", "week-group");
   else h += group("This week", `<div class="row"><span class="row-sub">Insights appear as your journal, history and protocols build up. A week of logging plus your health history is enough for the first ones.</span></div>`);
 
-  h += group("", navRow({ label: "Weekly reviews", sub: "Better or worse, what stood out, what to do next", act: "push", attrs: `data-k="weeks"` }) +
+  h += group("", watchNav() + navRow({ label: "Weekly reviews", sub: "Better or worse, what stood out, what to do next", act: "push", attrs: `data-k="weeks"` }) +
     navRow({ label: "Food tests", sub: "Get a clear answer about one food in a week", act: "push", attrs: `data-k="foodtests"` }) +
     navRow({ label: "Visit prep", sub: "What to bring to your naturopath", act: "push", attrs: `data-k="visit"` }));
   const shown = new Set(top.map(x => x.id));

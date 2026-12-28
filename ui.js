@@ -79,7 +79,7 @@ function pageTitle(p) {
   if (p.k === "insight") return "Insight";
   if (p.k === "protocheck") return "Protocol check";
   if (p.k === "nutrition") return "Nutrition";
-  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
+  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", watch: "Relapse watch", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
 }
 
 // ---------- render ----------
@@ -104,7 +104,7 @@ function render() {
   const v = $("#view");
   if (UI.loading) { v.innerHTML = `<div class="loading"><span class="spinner"></span></div>`; return; }
   let html;
-  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
+  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, watch: viewWatch, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
   else html = ({ today: viewToday, trends: viewTrends, protocols: viewProtocols, insights: viewInsights, more: viewMore })[UI.tab]();
   v.innerHTML = (Store.mode === "demo" && !p ? `<div class="demo-pill"><span>Sample data · nothing is saved</span><button type="button" class="textbtn" data-act="exitDemo">Exit</button></div>` : "") + html;
   if (UI.tab === "insights" && !p && UI.aiText) paintAI();
@@ -180,7 +180,7 @@ function viewToday() {
   const empty = !S.profile.library.length && !Object.keys(S.days).length && Store.mode !== "demo";
   let h = largeTitle(isToday ? "Today" : esc(parseD(date).toLocaleDateString(undefined, { weekday: "long" })), esc(fmtDate(date, { month: "long", day: "numeric", year: date.slice(0, 4) === t.slice(0, 4) ? undefined : "numeric" })));
   h += weekStrip();
-  if (!empty) h += planHtml(date) + weekCardHtml(date);
+  if (!empty) h += watchCardHtml(date) + planHtml(date) + weekCardHtml(date);
   h += `<button type="button" class="btn filled block voice-btn" data-act="voiceOpen">${icon("mic")}Tell me about your day</button>`;
   h += `<section class="moods" id="moods" aria-label="How is your gut today?"><h2 class="moods-h">How's your gut ${isToday ? "today" : "this day"}?</h2><div class="moods-row">${FACES.map(f => {
     const on = d.overall != null && f.test(d.overall);
@@ -191,6 +191,7 @@ function viewToday() {
       <p>Answer your health history once in More, and Insights starts ranking the drivers that fit you.</p>
       <button type="button" class="btn tonal" data-act="demo">Explore with sample data</button></section>`;
   } else h += `<div class="group streak-group">${streakRow()}${colorRow()}</div>`;
+  if (!empty) h += quickCheckHtml(d, date);
   h += missingCard(date);
 
   if (prev && prev.items.length) h += `<button type="button" class="btn tonal block" data-act="copyPrev">Repeat yesterday's items</button>`;
@@ -586,7 +587,7 @@ function touchDay(date) { return getDay(date, true); }
 function pruneDay(date) {
   const d = S.days[date];
   if (!d) return;
-  const empty = !d.items.length && !Object.keys(d.symptoms).length && !d.bms.length && !d.breath.length && d.overall == null && !d.notes && !d.noBM && !d.period && d.stress == null && !Object.values(d.sleep).some(v => v !== "" && v != null) && !Object.values(d.food).some(v => v !== "" && v != null);
+  const empty = !d.items.length && !Object.keys(d.symptoms).length && !d.bms.length && !d.breath.length && d.overall == null && !d.notes && !d.noBM && !d.period && d.stress == null && !Object.values(d.sleep).some(v => v !== "" && v != null) && !Object.values(d.food).some(v => v !== "" && v != null) && !(d.check && Object.keys(d.check).length);
   if (empty) delete S.days[date];
 }
 function commitDay(date, rerender) { pruneDay(date); Store.saveDay(date); if (rerender || colorAnnounce()) render(); celebrateStart(); }

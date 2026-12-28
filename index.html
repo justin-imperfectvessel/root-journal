@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script>window.APP_BUILD = "2026-12-20 21:53";</script>
+<script>window.APP_BUILD = "2026-12-27 20:45";</script>
 <title>Case File</title>
 <meta name="description" content="Build the case for your gut: a daily SIBO/IMO journal with experiments, breath tracking, protocol comparisons and a root-cause finder.">
 <meta name="theme-color" content="#FFFFFF">
@@ -386,6 +386,8 @@ svg .bsdot.b1, svg .bsdot.b2 { fill: var(--ink); } svg .bsdot.b3, svg .bsdot.b4 
 .meal-add .chip { min-height: 34px; padding: 5px 13px 5px 12px; }
 .meal-add .chip.again { border-style: dashed; }
 .plan-row .row-label b { font-weight: 700; }
+.watch-card .list { border-width: 3px; }
+.watch-card.loud .group-h { display: inline-block; background: var(--ink); color: var(--paper); padding: 3px 12px; border-radius: 999px; }
 .plan-row .row-sub { line-height: 1.4; }
 .ft-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .ft-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: var(--line-thin) solid var(--ink); border-radius: 10px; font-size: 12px; min-width: 0; }
@@ -574,6 +576,7 @@ input.filled { background: var(--pop) !important; border-radius: 6px; padding: 2
 <script src="meals.js"></script>
 <script src="foodcheck.js"></script>
 <script src="review.js"></script>
+<script src="watch.js"></script>
 <script src="supplements.js"></script>
 <script src="report.js"></script>
 <script src="results.js"></script>

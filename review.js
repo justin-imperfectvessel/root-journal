@@ -196,7 +196,7 @@ function planHtml(date) {
   const rows = planRows(date);
   if (!rows.length) {
     if (!Object.keys(S.days).length) return "";
-    const top = buildInsights().list.find(x => !x.hidden && x.kind === "act" && x.spec);
+    const top = buildInsights().list.find(x => !x.hidden && x.kind === "act" && x.spec && x.id !== "slide"); // the slide has its own card above
     return group("Your plan", (top ? navRow({ label: `Try next: ${esc(top.title)}`, sub: esc(top.summary), act: "push", attrs: `data-k="insight" data-id="${esc(top.id)}"` }) : "") +
       navRow({ label: "Test a food", sub: "A week-long test that gives a clear answer about one food", act: "push", attrs: `data-k="foodtests"` }),
       "Nothing running. One thing at a time gives the clearest answers.", "plan-group");
@@ -256,6 +256,10 @@ function weekReview(mon) {
   for (const t of foodTests().filter(t => ftEnd(t) >= mon && ftEnd(t) <= sun)) {
     const r = foodTestResult(t); if (FT_TONE[r.verdict]) cands.push([5, `${r.title}. ${r.text}`, `data-k="foodtest" data-id="${t.id}"`]);
   }
+  // a slide from the best stretch, with what changed just before it
+  const W = sc.length >= 3 ? watchAt(end) : null, slid = W && W.level >= 2;
+  if (slid) cands.push([6, `Down from your best stretch (day score ${r1(W.slide.best.m)}). ${slideWords(W).what}`, `data-k="watch"`]);
+  else if (W && W.heads[0]) cands.push([2.2, `${wLead(W.heads[0])}: ${W.heads[0].text}.`, `data-k="watch"`]);
   cands.sort((a, b) => b[0] - a[0]);
   if (cands[0]) R.stood = { text: cands[0][1], attrs: cands[0][2] };
   // next: one thing
@@ -273,11 +277,12 @@ function weekReview(mon) {
     else if (s.improved) nxt.push([3.2, `Stay the course with ${p.name}. It's working so far.`, `data-k="protocheck" data-id="${p.id}"`]);
     else nxt.push([3.1, `${p.name} has run ${dayN(p.start, sun) + 1} days. Open its check to decide whether to keep it.`, `data-k="protocheck" data-id="${p.id}"`]);
   }
+  if (slid && (W.causes[0] || W.signs[0])) nxt.push([5.5, (W.causes[0] || W.signs[0]).act, `data-k="watch"`]);
   if (sc.length < 5) nxt.push([3.5, "Rate your gut on at least 5 days, so the next review can compare properly."]);
   const v = S.profile.visit || {};
   if (v.next && v.next > sun && dayN(sun, v.next) <= 7) nxt.push([3.8, `Your naturopath visit is ${fmtDate(v.next, { weekday: "long" })}. Your notes and questions are ready.`, `data-k="visit"`]);
   if (!nxt.length && !activeProtocols(sun).length) {
-    const top = buildInsights().list.find(x => !x.hidden && x.kind === "act" && x.spec && !x.exp);
+    const top = buildInsights().list.find(x => !x.hidden && x.kind === "act" && x.spec && !x.exp && x.id !== "slide");
     if (top) nxt.push([3, `Try the ${top.spec.name} (${top.spec.days} days). ${top.title}.`, `data-k="insight" data-id="${esc(top.id)}"`]);
     else if (!runningFoodTest()) nxt.push([2, "Test one food this week for a clear yes or no.", `data-k="foodtests"`]);
   }

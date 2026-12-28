@@ -874,12 +874,12 @@ window.KB = (function () {
 
   // Food/item keyword groups used for trigger detection and medication flags.
   const GROUPS = {
-    histamine: /aged|parmesan|cheddar|wine|beer|kombucha|sauerkraut|kimchi|kefir|fermented|vinegar|bone broth|leftover|salami|cured|smoked|spinach|tomato|avocado|eggplant|chocolate|cocoa|soy sauce|tuna|sardine|mackerel/i,
-    fodmap: /garlic|onion|wheat|bread|pasta|apple|pear|mango|watermelon|honey|agave|milk|ice cream|yogurt|beans|lentil|chickpea|cashew|pistachio|cauliflower|mushroom|asparagus|inulin|chicory|sorbitol|xylitol|stone fruit|peach|plum|cherry/i,
-    sulfur: /egg|broccoli|cabbage|kale|brussels|cauliflower|garlic|onion|red meat|beef|pork|whey|nac|glutathione|msm|bone broth|collagen/i,
-    fat: /fried|fries|butter|cream|bacon|cheese|pizza|burger|sausage|ghee|lard|chips|donut|oil|mayo|coconut cream/i,
-    alcohol: /wine|beer|vodka|whisk|tequila|gin|rum|cocktail|alcohol|cider|seltzer \(hard\)|hard seltzer/i,
-    ppi: /omeprazole|pantoprazole|esomeprazole|lansoprazole|rabeprazole|dexlansoprazole|famotidine|pepcid|nexium|prilosec|protonix|ppi/i,
+    histamine: /\baged|parmesan|cheddar|wine|beer|kombucha|sauerkraut|kimchi|kefir|fermented|vinegar|bone broth|leftover|salami|cured|smoked|spinach|tomato|avocado|eggplant|chocolate|cocoa|soy sauce|tuna|sardine|mackerel/i,
+    fodmap: /garlic|onion|\bwheat|bread|pasta|\bapple|\bpears?\b|mango|watermelon|honey|agave|milk|ice cream|yogurt|beans|lentil|chickpea|cashew|pistachio|cauliflower|mushroom|asparagus|inulin|chicory|sorbitol|xylitol|stone fruit|peach|plum|cherry/i,
+    sulfur: /\beggs?\b|broccoli|cabbage|kale|brussels|cauliflower|garlic|onion|red meat|beef|pork|whey|\bnac\b|glutathione|msm|bone broth|collagen/i,
+    fat: /fried|fries|butter|cream|bacon|cheese|pizza|burger|sausage|ghee|lard|chips|donut|\boils?\b|mayo|coconut cream/i,
+    alcohol: /\bwines?\b(?! vinegar)|\bbeers?\b|vodka|whisk(e?y)|tequila|\bgin\b|\brum\b|cocktail(?! sauce)|\balcohol|\bcider\b(?! vinegar)|seltzer \(hard\)|hard seltzer/i,
+    ppi: /omeprazole|pantoprazole|esomeprazole|lansoprazole|rabeprazole|dexlansoprazole|famotidine|pepcid|nexium|prilosec|protonix|\bppi\b/i,
     opioid: /oxycodone|hydrocodone|tramadol|codeine|morphine|fentanyl|methadone|buprenorphine|loperamide|imodium|percocet|vicodin/i,
     probiotic: /probiotic|lactobac|bifido|boulardii|saccharomyces|florastor|culturelle|visbiome|megaspore|spore-based|align|vsl/i,
     prokinetic: /prucalopride|motegrity|resotran|erythromycin|naltrexone|\bldn\b|ginger|artichoke|prokinecta|motilpro|iberogast|stw ?5|motility|domperidone|metoclopramide|tegaserod/i,
@@ -937,6 +937,8 @@ window.KB = (function () {
       // refined grains
       [/\bbread,? (sourdough|white|french|italian)\b|(sourdough|white|french|italian) bread|sourdough|baguette|ciabatta|((white|jasmine|basmati|sushi|glutinous|sweet) )?rice (noodles?|cakes?|flour|starch|crackers?|paper|vermicelli|syrup)|(tapioca|cassava|arrowroot|corn) (flour|starch)|cassava|(white|jasmine|basmati|sushi|arborio) rice|rice,? (white|jasmine|basmati)|\brice\b|jasmine|basmati|white flour|corn ?flour|cornstarch|tapioca|arrowroot/, "ok", "refined white grains are allowed"],
       [/pasta|spaghetti|macaroni|noodles?|couscous|bagel|croissant|\bbread\b|tortilla|crackers?|cereal|flour|wheat|\bcorn\b|polenta|popcorn/, "limit", "refined wheat and corn aren't named in the core list; white bread is allowed, whole grains aren't"],
+      // sweet baked goods: the sugar is allowed, the wheat isn't in the core list
+      [/cookies?|biscuits?|cupcakes?|\bcakes?\b|pastr(y|ies)|danish|do(ugh)?nuts?|brownies?|muffins?/, "limit", "sweet baked goods; sugar is allowed on this diet, but keep these small"],
       // protein
       [/chicken|turkey|beef|steak|\bpork\b|\blamb\b|veal|venison|duck|\bham\b|bacon|\beggs?\b|\bfish\b|salmon|tuna|\bcod\b|shrimp|prawns?|crab|lobster|sardines?|trout|tilapia|halibut|scallops?|mussels?|clams?|oysters?|anchov|mackerel|haddock|seafood|\bmeat\b|mince|jerky|bison/, "ok", "meat, fish and eggs are allowed"],
       [/\bsalt\b|black pepper|\bspices?\b|cumin|turmeric|paprika|cinnamon|vinegar|mustard|vanilla|cocoa|chocolate/, "ok", "seasonings"],

@@ -46,6 +46,7 @@ function reportDayLines(date, map) {
   for (const r of d.breath) L.push(`- Breath${r.time ? ` ${r.time}` : ""}: ${r.ctx === "fasting" ? "fasting" : `after ${(r.ch || "food").toLowerCase()}${r.mins != null ? `, ${r.mins} min` : ""}`}; ${[r.h2 != null ? `H2 ${r.h2}` : "", r.ch4 != null ? `CH4 ${r.ch4}` : ""].filter(Boolean).join(", ")} ${unit}`);
   const sl = d.sleep || {}, life = [sl.hours != null && sl.hours !== "" ? `sleep ${sl.hours} h` : "", sl.quality ? `sleep quality ${sl.quality}/5` : "", sl.wakes != null && sl.wakes !== "" ? `${sl.wakes} night wakings` : "", typeof d.stress === "number" ? `stress ${d.stress}/10` : "", d.period ? "period day" : ""].filter(Boolean);
   if (life.length) L.push(`- ${life.join(", ").replace(/^\w/, c => c.toUpperCase())}`);
+  if (d.check) { const c = d.check, x = [c.crave != null ? `cravings ${["none", "some", "strong"][c.crave]}` : "", c.sweets ? `sweets ${c.sweets === "y" ? "yes" : "no"}` : "", ...(c.ev || []).map(k => W_EV[k] ? W_EV[k].n.toLowerCase() : k)].filter(Boolean); if (x.length) L.push(`- Quick check: ${x.join(", ")}`); }
   if (d.notes && d.notes.trim()) L.push(`- Notes: ${d.notes.trim().replace(/\s*\n+\s*/g, " / ")}`);
   return L;
 }
@@ -118,6 +119,7 @@ function reportBrief(P, T, ppm) {
   P("- **Root-cause ranking:** each root cause has weighted signals from my health history (yes = full weight, unsure = about a third), lab values and patterns in my journal. A cause needs at least one strong signal (weight 2+) to rank. Strong match = 5+ points, likely = 3+, possible = 1.5+.");
   P("- **Day score:** my overall gut-day rating (0 best, 10 worst), or the average of my 3 worst symptoms if I didn't rate the day.");
   P("- **Protocol check:** compares the 2 weeks before a protocol with its latest week. Improved = day score down 1.5+; worse = up 1.5+ in the first 2 weeks; no clear change = within 1 point after 10+ days; came back = improved, then back near the starting level within 60 days of stopping. Adherence under 60% means the result can't be trusted. It also checks the protocol matches my gas type, its length, prokinetic follow-up, and timing for a retest.");
+  P("- **Relapse watch:** compares the last 5 logged days with my best two weeks in the last 6 or so, and lists what surged, stopped or drifted just before a slide. Timing only: it suggests where to look and doesn't prove a cause. The SIFO suggestion needs several signs together (recent antibiotic or steroid, thrush, strong cravings, sweets rising before a slide, history) and can't confirm SIFO.");
   P("- **Food and supplement effects:** compare a day (and the next 1-2 days) with the 2 weeks around it, so slow trends aren't mistaken for food reactions.");
   P(`- **Low Fermentation Diet ratings:** every food is rated fits, limit or avoid against Dr. Pimentel's Low Fermentation Diet (Cedars-Sinai). Avoid: beans and legumes, whole grains and oats, added fiber, cruciferous vegetables, lactose dairy, sugar alcohols and sucralose, xanthan/arabic/carrageenan gums. Limit: higher-fructose fruit, nuts and seeds, garlic and onion (guides disagree), soft cheese, alcohol, fizzy drinks, fermented foods. Packaged foods are rated from their ingredient list. The daily log names only foods to limit or avoid.`);
   P("- **Complete BMs per week:** bowel movements that felt fully emptied, without an enema. This is the main measure in constipation trials; 3+ a week is a common target.");
@@ -211,6 +213,9 @@ function buildReport(range) {
   const current = S.profile.protocols.filter(p => p.start && ["active", "planned"].includes(protoStatus(p))).sort((a, b) => a.start.localeCompare(b.start));
   if (current.length) current.forEach(p => { const c = checkOf.get(p.id); P(`- **${protoStatus(p) === "planned" ? "Planned" : "Current"} protocol:** ${p.name}, ${protoStatus(p) === "planned" ? `starts ${p.start}` : `day ${c.days} (started ${p.start})`}. App's check: ${c.verdict.title}.`); });
   else P("- **Current protocols:** none running.");
+  { const W = watchAt(), w = W.level >= 2 ? slideWords(W) : null;
+    if (w) P(`- **Relapse watch:** ${w.title}. ${w.sub} It began around ${W.slide.since}.${W.causes.length ? ` Changes just before it: ${W.causes.slice(0, 5).map(c => `${c.name} (${c.text})`).join("; ")}.` : " No logged change just before it."}${W.signs.length ? ` Early signs: ${W.signs.slice(0, 4).map(c => `${c.name} (${c.text})`).join("; ")}.` : ""}`);
+    else if (W.slide.good) P(`- **Relapse watch:** holding a good stretch (best two weeks: day score ${r1(W.slide.best.m)}).${W.heads.length ? ` Higher-risk changes lately: ${W.heads.map(c => `${c.name} (${c.text})`).join("; ")}.` : ""}`); }
   if (sum.topDrivers.length) P(`- **Top-ranked root causes:** ${sum.topDrivers.slice(0, 3).map(r => `${r.name} (${r.match.toLowerCase()})`).join("; ")}`);
 
   // health history
