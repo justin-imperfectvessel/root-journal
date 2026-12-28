@@ -1,7 +1,7 @@
 /* Case File service worker: caches the app shell so it opens offline.
    build-pwa.py fills in VERSION and FILES; a new version replaces the old cache. */
-const VERSION = "6017638b3da4";
-const FILES = ["./", "index.html", "knowledge.js", "core.js", "vault.js", "parser.js", "ui.js", "insights.js", "protocheck.js", "nutrition.js", "meals.js", "foodcheck.js", "review.js", "watch.js", "supplements.js", "report.js", "results.js", "voice.js", "foods.json", "stt-worker.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"];
+const VERSION = "b4898a6b13ca";
+const FILES = ["./", "index.html", "knowledge.js", "core.js", "vault.js", "parser.js", "ui.js", "insights.js", "protocheck.js", "nutrition.js", "meals.js", "foodcheck.js", "review.js", "watch.js", "supplements.js", "report.js", "results.js", "voice.js", "wrapup.js", "foods.json", "stt-worker.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"];
 const CACHE = "root-journal-" + VERSION;
 
 self.addEventListener("install", e => {

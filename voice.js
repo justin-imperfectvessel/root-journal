@@ -148,8 +148,8 @@ function submitVoiceSheet(fd) {
 }
 
 // ---------- Still missing ----------
-function missingFor(date) {
-  const d = S.days[date];
+function missingFor(date, any) {
+  const d = S.days[date] || (any ? { items: [], symptoms: {}, bms: [], breath: [], sleep: {}, food: {} } : null);
   if (!d) return [];
   const skip = new Set(d.skip || []), map = lib(), out = [], have = new Set(d.items.map(i => i.id));
   for (const p of activeProtocols(date)) for (const id of p.itemIds) {

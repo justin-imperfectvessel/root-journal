@@ -79,7 +79,7 @@ function pageTitle(p) {
   if (p.k === "insight") return "Insight";
   if (p.k === "protocheck") return "Protocol check";
   if (p.k === "nutrition") return "Nutrition";
-  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", watch: "Relapse watch", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
+  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", watch: "Relapse watch", wrap: "Wrap-up", checkin: "AI check-in", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
 }
 
 // ---------- render ----------
@@ -104,7 +104,7 @@ function render() {
   const v = $("#view");
   if (UI.loading) { v.innerHTML = `<div class="loading"><span class="spinner"></span></div>`; return; }
   let html;
-  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, watch: viewWatch, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
+  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, watch: viewWatch, wrap: viewWrap, checkin: viewCheckin, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
   else html = ({ today: viewToday, trends: viewTrends, protocols: viewProtocols, insights: viewInsights, more: viewMore })[UI.tab]();
   v.innerHTML = (Store.mode === "demo" && !p ? `<div class="demo-pill"><span>Sample data · nothing is saved</span><button type="button" class="textbtn" data-act="exitDemo">Exit</button></div>` : "") + html;
   if (UI.tab === "insights" && !p && UI.aiText) paintAI();
@@ -171,6 +171,12 @@ function chip(i, on) {
   return `<button type="button" class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-act="toggle" data-id="${i.id}">${on ? icon("check", "chk") : ""}${esc(i.name)}</button>`;
 }
 
+function moodsHtml(d, isToday) {
+  return `<section class="moods" id="moods" aria-label="How is your gut today?"><h2 class="moods-h">${isToday ? "How's your gut today?" : "How was your gut that day?"}</h2><div class="moods-row">${FACES.map(f => {
+    const on = d.overall != null && f.test(d.overall);
+    return `<button type="button" class="mood ${on ? "on" : ""}" data-act="face" data-v="${f.value}" aria-pressed="${on}" style="--h:${[150, 110, 85, 40, 10][FACES.indexOf(f)]}">${faceSvg(f)}<span>${f.name}</span></button>`;
+  }).join("")}</div></section>`;
+}
 function viewToday() {
   const date = UI.date, t = todayStr();
   const d = getDay(date) || { items: [], symptoms: {}, bms: [], breath: [], sleep: {}, food: {} };
@@ -180,12 +186,9 @@ function viewToday() {
   const empty = !S.profile.library.length && !Object.keys(S.days).length && Store.mode !== "demo";
   let h = largeTitle(isToday ? "Today" : esc(parseD(date).toLocaleDateString(undefined, { weekday: "long" })), esc(fmtDate(date, { month: "long", day: "numeric", year: date.slice(0, 4) === t.slice(0, 4) ? undefined : "numeric" })));
   h += weekStrip();
-  if (!empty) h += watchCardHtml(date) + planHtml(date) + weekCardHtml(date);
+  if (!empty) h += wrapCardHtml(date) + watchCardHtml(date) + planHtml(date) + weekCardHtml(date);
   h += `<button type="button" class="btn filled block voice-btn" data-act="voiceOpen">${icon("mic")}Tell me about your day</button>`;
-  h += `<section class="moods" id="moods" aria-label="How is your gut today?"><h2 class="moods-h">How's your gut ${isToday ? "today" : "this day"}?</h2><div class="moods-row">${FACES.map(f => {
-    const on = d.overall != null && f.test(d.overall);
-    return `<button type="button" class="mood ${on ? "on" : ""}" data-act="face" data-v="${f.value}" aria-pressed="${on}" style="--h:${[150, 110, 85, 40, 10][FACES.indexOf(f)]}">${faceSvg(f)}<span>${f.name}</span></button>`;
-  }).join("")}</div></section>`;
+  h += moodsHtml(d, isToday);
   if (empty) {
     h += `<section class="intro">${SPROUT}<h2>Start your journal</h2><p>Add what you eat, take and do. Each item becomes a tap-to-check button, so tomorrow you only tick what you repeated.</p>
       <p>Answer your health history once in More, and Insights starts ranking the drivers that fit you.</p>
@@ -417,7 +420,7 @@ function viewMore() {
       navRow({ label: "Weekly reviews", sub: "Each week against the one before", act: "push", attrs: `data-k="weeks"` }) +
       navRow({ label: "Food tests", sub: `${(S.profile.foodTests || []).length || "No"} test${(S.profile.foodTests || []).length === 1 ? "" : "s"} so far`, act: "push", attrs: `data-k="foodtests"` })) +
     group("Learn", navRow({ label: "Research library", sub: `${DRIVERS.length} root causes · ${PROTOCOLS.length} protocols · ${EXPERTS.length} experts`, act: "push", attrs: `data-k="research"` })) +
-    group("Data", navRow({ label: "Report for AI", sub: "Everything you've logged, to paste into any AI", act: "push", attrs: `data-k="report"` }) + navRow({ label: "Data & backup", sub: Store.mode === "cloud" ? "Saved to your private account" : Store.mode === "demo" ? "Viewing sample data" : "Saved on this device", act: "push", attrs: `data-k="data"` }) +
+    group("Data", navRow({ label: "Weekly AI check-in", sub: "The last two weeks, for a quick second opinion", act: "push", attrs: `data-k="checkin"` }) + navRow({ label: "Report for AI", sub: "Everything you've logged, to paste into any AI", act: "push", attrs: `data-k="report"` }) + navRow({ label: "Data & backup", sub: Store.mode === "cloud" ? "Saved to your private account" : Store.mode === "demo" ? "Viewing sample data" : "Saved on this device", act: "push", attrs: `data-k="data"` }) +
       (Store.mode === "demo" ? `<button type="button" class="row action" data-act="exitDemo"><span class="row-label">Exit sample data</span></button>` : `<button type="button" class="row action" data-act="demo"><span class="row-label">Explore with sample data</span></button>`)) +
     group("Help", (PWA_HOST && !IN_VIEWER ? navRow({ label: "Check for updates", sub: window.APP_BUILD ? `Version ${window.APP_BUILD.slice(5)}` : "", act: "appUpdate" }) : "") + navRow({ label: "Layout check", sub: "Measures this screen if the page slides sideways", value: window.APP_BUILD ? window.APP_BUILD.slice(5) : "", act: "push", attrs: `data-k="layout"` })) +
     `<p class="footnote">Case File is a self-tracking tool. Rankings combine your answers, labs and journal patterns with published research to organize what you bring to your clinician. It isn't medical advice. If you have blood in your stool, unintended weight loss, vomiting, fever or severe pain, see a doctor promptly.</p>`;
@@ -512,7 +515,7 @@ function viewReminder() {
       "Works while the app is open: the Today tab gets a dot and your streak turns orange.") +
     group("When the app is closed", `<a class="row nav" href="${esc(googleCalUrl(time))}" target="_blank" rel="noopener"><span class="row-main"><span class="row-label">Add to Google Calendar</span><span class="row-sub">Repeats daily at ${esc(fmtTime(time))}</span></span>${icon("chevR", "chev")}</a>` +
       (Store.downloads ? `<button type="button" class="row nav" data-act="ics"><span class="row-main"><span class="row-label">Add to Apple or Outlook Calendar</span><span class="row-sub">Downloads a .ics file</span></span>${icon("chevR", "chev")}</button>` : ""),
-      "A calendar event is the most reliable nudge on both iPhone and Android. Its alert links back to your journal.");
+      `A calendar event is the most reliable nudge on both iPhone and Android.${IN_VIEWER ? " Its alert links back to your journal." : " When it goes off, open Case File from its own icon. On iPhone, a link opens Safari, which keeps a separate, empty journal."}`);
 }
 
 // ---------- sheets ----------

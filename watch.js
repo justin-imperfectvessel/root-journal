@@ -20,7 +20,7 @@ const W_TX = {
 const NOT_MINE = "Don't stop or change a prescribed medicine on your own. Ask whoever prescribed it.";
 // w: how much a change matters on its own. 2 or more earns a heads-up; less is only remembered.
 const W_GROUPS = [
-  { k: "sweets", n: "Sweets", link: "both", w: 2.5, cat: "food", re: W_SWEET, act: "Go back to how often you had sweets before, starting today. Eat protein at each meal so cravings have less to work with.",
+  { k: "sweets", n: "Sweets", link: "both", w: 2.5, cat: "food", re: W_SWEET, act: "Go back to how often you had sweets before, starting now. Eat protein at each meal so cravings have less to work with.",
     why: "In a small study, healthy people who switched to a low-fiber, high-sugar diet developed gut symptoms. Sugar feeding yeast is a common theory, but it isn't settled in people." },
   { k: "sweetdrinks", n: "Sweet drinks", link: "both", w: 2.2, cat: "food", re: W_DRINK, act: "Swap sweet drinks for water, plain tea or black coffee, and keep anything sweet with a meal.",
     why: "Sugary drinks bring a lot of sugar at once, and sipping between meals stops the gut's cleaning wave." },

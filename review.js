@@ -307,12 +307,13 @@ function weekCardHtml(date) {
   const R = weekReview(mon);
   if (!R.logged) return "";
   return group(`Your week <span class="gh-meta">${esc(weekRange(R))}</span>`, weekRows(R, false) +
-    `<div class="row wk-actions"><button type="button" class="textbtn" data-act="push" data-k="weeks">All weeks</button><button type="button" class="textbtn strong" data-act="weekSeen" data-mon="${mon}">Got it</button></div>`, "", "week-card");
+    `<div class="row wk-actions"><button type="button" class="textbtn" data-act="push" data-k="weeks">All weeks</button><button type="button" class="textbtn" data-act="ciCopy">Copy for AI</button><button type="button" class="textbtn strong" data-act="weekSeen" data-mon="${mon}">Got it</button></div>`, "Copy for AI gives you a two-week check-in to paste into an AI chat. That AI will see your health details and notes.", "week-card");
 }
 function viewWeeks() {
   let h = largeTitle("Weekly reviews", "Each week against the one before");
   const first = Object.keys(S.days).sort()[0];
   if (!first) return h + group("", `<div class="row"><span class="row-sub">Reviews appear once you've logged a few days.</span></div>`);
+  h += group("", navRow({ label: "Weekly AI check-in", sub: "Copy the last two weeks for a second opinion", act: "push", attrs: `data-k="checkin"` }));
   let mon = weekStart(todayStr()), n = 0;
   while (mon >= weekStart(first) && n < 12) {
     const R = weekReview(mon);
