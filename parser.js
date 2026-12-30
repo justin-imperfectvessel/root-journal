@@ -79,6 +79,9 @@
   // Words that end a food or supplement list, and words that are never an item.
   const LIST_END = /\b(for (?:breakfast|lunch|dinner|a snack)|at|around|about|by|but|because|which|that|so|after|before|this|today|tonight|this morning|this afternoon|this evening|last night|yesterday|in the|felt|feeling|and felt|it|which made|was|were)\b|[.;!?]/;
   const NOT_ITEM = /^(it|that|this|them|the|a|an|my|your|some|nothing|a lot|lots|much|food|stuff|something|anything|everything|breakfast|lunch|dinner|snack|snacks|meal|meals|a meal|my meal|my supplements|my meds|supplements|meds|medication|bm|a bm|bms|sleep|stress|pain|gas|bloating|period|my period|\d+.*|fun|time|day|enough|a good day|a bad day|a rough day|a great day|(?:type|bristol) \d.*|(?:an? |my )?enemas?\b.*)$/;
+  const MEAL_AT = /\b(?:for|at|after|before|with) (?:breakfast|lunch|dinner|supper|a snack)\b|^(?:breakfast|lunch|dinner|supper|snack)\b/;
+  const MEAL_BREAK = /\b(?:for|at|after|before|with) (?:breakfast|lunch|dinner|supper|a snack)\b(?=\s*(?:,|then\b|and then\b|$))/g; // more food can follow
+  const NOT_LIST = /\b(i|i'm|me|my|was|is|are|were|been|felt|feel|feeling|fine|better|worse|good|bad|slept|sleep|woke|nap|napped|took|take|bms?|poop\w*|stool|type|stress\w*|walk\w*|went|ran|run|work\w*|play\w*|bloat\w*|pain|cramp\w*|gas|gassy|naus\w*|ache\w*|headache|tired|energy|crav\w*|no|not|didn't|did not|skipped|without|avoided|made|gave|caused|calls?|called|talk\w*|visit\w*|meeting|appointment|drove|drive|shower|bath|meds|medicine|pills?|antibiotics?)\b/;
   const CLEAN = /^(?:(?:a|an|the|some|my|of|more|another|bit of|little|small|large|big|bowl of|cup of|cups of|glass of|slice of|slices of|piece of|pieces of|handful of|plate of|serving of|scoop of|few|couple(?: of)?|\d+(?:\.\d+)?|half|extra)\s+)+/;
   const DOSE = /(\d+(?:\.\d+)?)\s?(mg|mcg|µg|g|grams?|iu|ml|caps?|capsules?|tablets?|tabs?|pills?|drops?|scoops?|tsp|tbsp)\b/;
   // food amounts: "2 slices of", "200 grams", "a cup of", "half a"
@@ -188,13 +191,16 @@
       const verbs = [[/\b(?:i\s+)?(?:ate|eaten|had|drank|drinking|eating|having|snacked on|(?:breakfast|lunch|dinner|supper|snack) was|for (?:breakfast|lunch|dinner)(?: i had| was)?)\s+(.+)/, "food"], [/\b(?:i\s+)?(?:took|take|taking|used)\s+(?:my\s+)?(.+)/, "supp"]];
       // "…ate oatmeal with banana and later a turkey sandwich": a short verbless clause continues the last list
       if (lastCat && !verbs.some(([re]) => re.test(s)) && /^(?:a|an|some|the|more)\s+[a-z]/.test(s) && s.split(" ").length <= 7 && !/\b(was|is|felt|slept|woke|took|bm|poop|stress)\b/.test(s)) verbs.unshift([/^(.+)/, lastCat]);
+      // "eggs and rice at 9, then cookies after lunch": no verb, but it names a known food or a meal, so it's a food list
+      const foodHere = [...foundItems.values()].some(f => !f.negated && f.it.cat === "food" && aliasesFor(f.it.name, "food").some(a => sents[si].includes(a)));
+      if (!verbs.some(([re]) => re.test(s)) && (foodHere || MEAL_AT.test(s)) && s.split(" ").length <= 16 && !NOT_LIST.test(s)) verbs.unshift([/^(.+)/, "food"]);
       let hitVerb = false;
       for (const [re, cat] of verbs) {
         const m = s.match(re);
         if (!m) continue;
         hitVerb = true; lastCat = cat;
         // "chicken and rice around 12:30 then almonds": a time phrase separates items instead of ending the list
-        const listTxt = m[1].replace(/\b(?:at|around|about|by)\s+\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?/g, ",").split(LIST_END)[0];
+        const listTxt = m[1].replace(/\b(?:at|around|about|by)\s+\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?/g, ",").replace(MEAL_BREAK, ",").replace(/^(?:for |at )?(?:breakfast|lunch|dinner|supper|snack)\b[\s:,-]*/, "").split(LIST_END)[0];
         for (let part of listTxt.split(/,|\band\b|\bwith\b|\bplus\b|\balong with\b|\bor\b|\bthen\b/)) {
           const qty = cat === "food" ? qtyFrom(part.match(QTY_LEAD)) : null;
           const dose = cat === "food" ? "" : (part.match(DOSE) || [])[0] || "";
@@ -206,7 +212,7 @@
           used.add(part);
           sentHit[si] = true;
           // "toast" when you already have "Sourdough toast": use the one existing item that contains the word
-          const partial = library.filter(it => !it.hidden && !foundItems.has(it.id) && part.length >= 4 && !part.includes(" ") && it.name.toLowerCase().split(/[^a-z0-9]+/).includes(part));
+          const partial = library.filter(it => !it.hidden && !foundItems.has(it.id) && part.length >= 4 && !part.includes(" ") && !(it.cat === "food" && /[&+]| and | with /i.test(it.name)) && it.name.toLowerCase().split(/[^a-z0-9]+/).includes(part)); // rice isn't "Chicken & rice"
           if (partial.length === 1 && !proposals.some(p => p.id === partial[0].id)) {
             const it = partial[0];
             add({ kind: "item", id: it.id, cat: it.cat, name: it.name, dose, qty, time: it.cat === "food" ? findTime(s, s) || "" : "", uncertain: true, why: `Heard "${part}"` });

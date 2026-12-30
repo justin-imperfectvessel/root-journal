@@ -411,7 +411,7 @@ document.addEventListener("click", e => {
     case "fsBack": if (s && s.back) { mealReturn(); break; } if (s) { s.step = "search"; renderSheet(); const i = $("#fs-q"); if (i) i.focus(); } break;
     case "fsLabel": if (s) { s.step = "label"; renderSheet(); } break;
     case "fsLib": { const it = map[t.dataset.id]; if (!it) break; logFood(it, {}); closeSheet(); render(); break; }
-    case "fsPlain": { const it = addLibraryItem(s.q, "food"); if (it) { logFood(it, {}); closeSheet(); render(); toast("Added. Tap it on Today to add nutrition later."); } break; }
+    case "fsPlain": { const it = addLibraryItem(s.q, "food"); if (it) { logFood(it, {}); closeSheet(); render(); toast("Added. Tap it in Full day to add nutrition later."); } break; }
     case "foodEdit": openSheet({ k: "foodEntry", id: t.dataset.id, date: UI.date }); break;
     case "foodDel": { const d = touchDay(UI.date); d.items = d.items.filter(x => x.id !== t.dataset.id || x.mid); commitDay(UI.date); closeSheet(); render(); break; }
     case "foodSaveMeal": openSheet({ k: "foodMeal", meal: t.dataset.m }); break;

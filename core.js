@@ -65,7 +65,7 @@ const CHALLENGES = ["", "Meal", "Lactulose", "Glucose", "Inulin", "Fructose", "L
 // ---------- state ----------
 const blankProfile = () => ({ intake: {}, labs: {}, library: [], protocols: [], symptoms: clone(DEFAULT_SYMPTOMS), settings: { unit: "level" } });
 let S = { profile: blankProfile(), days: {} };
-const UI = { tab: "today", stack: [], sheet: null, date: todayStr(), loading: true, libQuery: "", libCat: "all", range: 60, aiText: "", aiBusy: false, exportText: "", startedToday: false };
+const UI = { who: "all", tab: "journal", stack: [], sheet: null, date: todayStr(), loading: true, libQuery: "", libCat: "all", range: 60, aiText: "", aiBusy: false, exportText: "", startedToday: false };
 
 function getDay(date, create) {
   let d = S.days[date];

@@ -258,7 +258,7 @@ function labRows(lab) {
 function scanSheetParts(s) {
   if (s.step === "scan") {
     return { title: "Scan a label", form: false,
-      body: `<p class="sheet-text"><button type="button" class="textbtn" data-act="fsBack">${icon("chevL")} Search</button> Photograph the ingredients, the nutrition facts, or the barcode. You can add the other photo next.</p>
+      body: `<p class="sheet-text">${isMe() ? `<button type="button" class="textbtn" data-act="fsBack">${icon("chevL")} Search</button> ` : ""}Photograph the ingredients, the nutrition facts, or the barcode. You can add the other photo next.</p>
         <div class="list">
           ${photoRow("ing", "Photo of the ingredients", "Read on this phone; the photo isn't kept or sent. The reader downloads once (a few MB), then works offline.")}
           ${photoRow("nut", "Photo of the nutrition facts", "Also read on this phone. Get the whole table in, flat and in good light.")}
@@ -285,7 +285,7 @@ function scanSheetParts(s) {
         ${lab ? "" : `<button type="button" class="row action" data-act="scanNutType">${icon("plus", "lead")}<span class="row-label">Type the numbers</span></button>`}</div>
       ${st("nut")}
       ${lab ? `<p class="footnote">Read from your photo, per serving as printed. Check each number against the label before adding.</p>` : ""}
-      ${s.link || s.fromMeal ? "" : `<div class="list">${mealSeg(s.meal || guessMealNow())}<label class="row field-row" for="ft"><span class="row-label">Time</span><input type="time" id="ft" name="time" value=""></label></div>`}` };
+      ${s.link || s.fromMeal || !isMe() ? "" : `<div class="list">${mealSeg(s.meal || guessMealNow())}<label class="row field-row" for="ft"><span class="row-label">Time</span><input type="time" id="ft" name="time" value=""></label></div>`}` };
 }
 function scanRateHtml(x) {
   const bad = x.hits.filter(h => h.r !== "ok");
@@ -344,6 +344,7 @@ async function handleScanFile(kind, file) {
   }
 }
 function submitScan(fd) {
+  if (!isMe()) { famSaveLabel(fd); return; }
   const s = UI.sheet, f = s.found || {}, map = lib();
   const ingredients = String(fd.get("ing") || "").trim();
   const it = s.link ? map[s.link] : addLibraryItem(String(fd.get("name") || f.name || "Packaged food"), "food");

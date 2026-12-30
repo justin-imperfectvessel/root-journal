@@ -53,7 +53,6 @@ const SPROUT = `<svg class="illus" viewBox="0 0 200 160" aria-hidden="true"><pat
   <path d="M100 52v44M30 96h140M100 96v42M100 108c-8 22-30 26-40 44M100 114c8 18 28 24 36 38M78 130c-6 6-14 8-20 8M126 136c6 4 12 5 18 4"/><path d="M44 22c22 10 40 26 56 48M154 16c-20 10-38 22-54 40" class="thin"/></svg>`;
 
 // ---------- navigation ----------
-const TABS = [["today", "Today"], ["trends", "Trends"], ["protocols", "Protocols"], ["insights", "Insights"], ["more", "More"]];
 let histOK = true;
 function pushHist() { try { history.pushState({ app: 1 }, ""); } catch (e) { histOK = false; } }
 function pushPage(p) { UI.stack.push(p); pushHist(); render(); window.scrollTo(0, 0); }
@@ -63,7 +62,8 @@ function goBack() {
 }
 function onBack() {
   if (UI.sheet) { UI.sheet = UI.sheet.back || null; renderSheet(); return; }
-  if (UI.stack.length) { UI.stack.pop(); render(); }
+  if (UI.stack.length) { UI.stack.pop(); render(); return; }
+  if (UI.who !== "all") goAll();
 }
 window.addEventListener("popstate", onBack);
 function openSheet(s) { UI.sheet = s; pushHist(); renderSheet(); }
@@ -72,14 +72,14 @@ const page = () => UI.stack[UI.stack.length - 1] || null;
 
 function backLabel(p) { const l = p.from || pageTitle(null); return l.length > 9 ? "Back" : l; }
 function pageTitle(p) {
-  if (!p) return (TABS.find(t => t[0] === UI.tab) || [])[1] || "";
+  if (!p) return UI.who === "all" ? "Everyone" : (FAM_TABS.find(t => t[0] === UI.tab) || [])[1] || "";
   if (p.k === "driver") { const d = DRIVERS.find(x => x.id === p.id); return d ? d.name : ""; }
   if (p.k === "tx") return PROTOCOLS[p.i] ? PROTOCOLS[p.i].name : "";
   if (p.k === "expert") { const e = EXPERTS.find(x => x.id === p.id); return e ? e.name : ""; }
   if (p.k === "insight") return "Insight";
   if (p.k === "protocheck") return "Protocol check";
   if (p.k === "nutrition") return "Nutrition";
-  return { history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", watch: "Relapse watch", wrap: "Wrap-up", checkin: "AI check-in", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
+  return { day: "Full day", trends: "Trends", protocols: "Protocols", insights: "Insights", more: "Settings", history: "History & labs", research: "Research library", data: "Data & backup", reminder: "Daily reminder", nosignal: "No signal yet", color: "Color", results: "Test results", layout: "Layout check", report: "Report for AI", watch: "Relapse watch", wrap: "Wrap-up", checkin: "AI check-in", weeks: "Weekly reviews", visit: "Visit prep", foodtests: "Food tests", foodtest: "Food test" }[p.k] || "";
 }
 
 // ---------- render ----------
@@ -93,27 +93,29 @@ function render() {
   if (!UI.loading) colorAnnounce();
   applyColor();
   const tb = $("#tabbar"), due = !UI.loading && reminderDue();
-  tb.innerHTML = TABS.map(([k, n]) => `<button type="button" class="tabbtn" role="tab" aria-selected="${UI.tab === k}" data-act="tab" data-tab="${k}">
-    <span class="tabicon">${icon(k)}${k === "today" && due ? `<span class="badge" aria-label="Not logged yet"></span>` : ""}</span><span class="tablabel">${n}</span></button>`).join("");
+  tb.hidden = UI.who === "all"; document.documentElement.classList.toggle("no-tabs", tb.hidden);
+  tb.innerHTML = FAM_TABS.map(([k, n]) => `<button type="button" class="tabbtn" role="tab" aria-selected="${UI.tab === k}" data-act="tab" data-tab="${k}">
+    <span class="tabicon">${icon(k)}${k === "journal" && due && UI.who === "me" ? `<span class="badge" aria-label="Not logged yet"></span>` : ""}</span><span class="tablabel">${n}</span></button>`).join("");
   const p = page();
-  const right = !p && UI.tab === "today" ? `<label class="navbtn datebtn" aria-label="Pick a date">${icon("cal")}<input type="date" id="datepick" data-act="pickdate" value="${UI.date}" max="${todayStr()}"></label>`
-    : !p && UI.tab === "protocols" ? `<button type="button" class="navbtn" data-act="newProto" aria-label="New protocol">${icon("plus")}</button>` : "";
-  $("#navbar").innerHTML = `<div class="nav-side">${p ? `<button type="button" class="backbtn" data-act="back">${icon("chevL")}<span>${esc(backLabel(p))}</span></button>` : ""}</div>
-    <div class="nav-title">${esc(pageTitle(p))}</div><div class="nav-side right">${right}</div>`;
+  const right = (p ? p.k === "day" : UI.who !== "all" && UI.tab === "journal") ? `<label class="navbtn datebtn" aria-label="Pick a date">${icon("cal")}<input type="date" id="datepick" data-act="pickdate" value="${UI.date}" max="${todayStr()}"></label>`
+    : p && p.k === "protocols" ? `<button type="button" class="navbtn" data-act="newProto" aria-label="New protocol">${icon("plus")}</button>` : "";
+  $("#navbar").innerHTML = `<div class="nav-side">${p ? `<button type="button" class="backbtn" data-act="back">${icon("chevL")}<span>${esc(backLabel(p))}</span></button>` : UI.who !== "all" ? `<button type="button" class="backbtn" data-act="famAllBack">${icon("chevL")}<span>All</span></button>` : ""}</div>
+    ${p || UI.who === "all" ? `<div class="nav-title">${esc(pageTitle(p))}</div>` : famNotice()}<div class="nav-side right">${right}</div>`;
   $("#navbar").classList.toggle("sub", !!p);
   const v = $("#view");
   if (UI.loading) { v.innerHTML = `<div class="loading"><span class="spinner"></span></div>`; return; }
   let html;
-  if (p) html = ({ history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, watch: viewWatch, wrap: viewWrap, checkin: viewCheckin, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
-  else html = ({ today: viewToday, trends: viewTrends, protocols: viewProtocols, insights: viewInsights, more: viewMore })[UI.tab]();
+  if (p) html = ({ day: viewToday, trends: viewTrends, protocols: viewProtocols, insights: viewInsights, more: viewMore, history: viewHistory, research: viewResearch, data: viewData, reminder: viewReminder, color: viewColor, results: viewResults, layout: viewLayout, driver: viewDriver, tx: viewTx, expert: viewExpert, protocheck: viewProtoCheck, watch: viewWatch, wrap: viewWrap, checkin: viewCheckin, weeks: viewWeeks, visit: viewVisit, foodtests: viewFoodTests, foodtest: viewFoodTest, nosignal: viewNoSignal, insight: viewInsight, nutrition: viewNutrition, report: viewReport })[p.k](p);
+  else if (UI.who === "all") html = viewAll();
+  else html = ({ journal: viewJournal, story: viewStory, trying: viewTrying, picture: viewPicture })[UI.tab]();
   v.innerHTML = (Store.mode === "demo" && !p ? `<div class="demo-pill"><span>Sample data · nothing is saved</span><button type="button" class="textbtn" data-act="exitDemo">Exit</button></div>` : "") + html;
-  if (UI.tab === "insights" && !p && UI.aiText) paintAI();
+  if (p && p.k === "insights" && UI.aiText) paintAI();
   onScroll();
   if (typeof queueLayoutCheck === "function") queueLayoutCheck();
 }
 function refreshStreak() {
   const tb = $("#tabbar .tabbtn .tabicon"); // first tab
-  const due = reminderDue();
+  const due = reminderDue() && UI.who === "me";
   if (tb) { const b = tb.querySelector(".badge"); if (due && !b) tb.insertAdjacentHTML("beforeend", `<span class="badge" aria-label="Not logged yet"></span>`); if (!due && b) b.remove(); }
   const el = $("#streak");
   if (el) el.outerHTML = streakRow();
@@ -142,8 +144,8 @@ function weekStrip() {
   let h = `<div class="weekstrip" id="weekstrip"><button type="button" class="wk-arrow" data-act="week" data-n="-7" aria-label="Previous week">${icon("chevL")}</button><div class="wk-days">`;
   for (let i = 0; i < 7; i++) {
     const d = addDays(monday, i), future = d > t;
-    h += `<button type="button" class="wk-day ${d === UI.date ? "sel" : ""} ${d === t ? "today" : ""}" data-act="pickday" data-d="${d}" ${future ? "disabled" : ""} aria-label="${esc(fmtDate(d))}${S.days[d] ? ", logged" : ""}">
-      <span class="wk-l">${parseD(d).toLocaleDateString(undefined, { weekday: "narrow" })}</span><span class="wk-n">${parseD(d).getDate()}</span><span class="wk-dot ${S.days[d] ? "on" : ""}"></span></button>`;
+    h += `<button type="button" class="wk-day ${d === UI.date ? "sel" : ""} ${d === t ? "today" : ""}" data-act="pickday" data-d="${d}" ${future ? "disabled" : ""} aria-label="${esc(fmtDate(d))}${weekHas(d) ? ", logged" : ""}">
+      <span class="wk-l">${parseD(d).toLocaleDateString(undefined, { weekday: "narrow" })}</span><span class="wk-n">${parseD(d).getDate()}</span><span class="wk-dot ${weekHas(d) ? "on" : ""}"></span></button>`;
   }
   return h + `</div><button type="button" class="wk-arrow" data-act="week" data-n="7" aria-label="Next week" ${addDays(monday, 7) > t ? "disabled" : ""}>${icon("chevR")}</button></div>`;
 }
@@ -165,7 +167,7 @@ function colorRow() {
   return `<div class="streak colorrow" role="status">${colorSwatches(m.step)}<span class="row-main"><span class="row-label">${msg}</span></span>
     <button type="button" class="iconbtn" data-act="colorDismiss" aria-label="Dismiss">${icon("close")}</button></div>`;
 }
-function activeProtocols(date) { return S.profile.protocols.filter(p => p.start && p.start <= date && (!p.end || p.end >= date)); }
+function activeProtocols(date) { return S.profile.protocols.filter(p => p.start && p.start <= date && (!p.end || p.end >= date) && !(p.result && p.end === date)); } // finished on this day
 function usageCounts() { const c = {}; for (const d of Object.values(S.days)) for (const it of d.items) c[it.id] = (c[it.id] || 0) + 1; return c; }
 function chip(i, on) {
   return `<button type="button" class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-act="toggle" data-id="${i.id}">${on ? icon("check", "chk") : ""}${esc(i.name)}</button>`;
@@ -186,12 +188,11 @@ function viewToday() {
   const empty = !S.profile.library.length && !Object.keys(S.days).length && Store.mode !== "demo";
   let h = largeTitle(isToday ? "Today" : esc(parseD(date).toLocaleDateString(undefined, { weekday: "long" })), esc(fmtDate(date, { month: "long", day: "numeric", year: date.slice(0, 4) === t.slice(0, 4) ? undefined : "numeric" })));
   h += weekStrip();
-  if (!empty) h += wrapCardHtml(date) + watchCardHtml(date) + planHtml(date) + weekCardHtml(date);
   h += `<button type="button" class="btn filled block voice-btn" data-act="voiceOpen">${icon("mic")}Tell me about your day</button>`;
   h += moodsHtml(d, isToday);
   if (empty) {
     h += `<section class="intro">${SPROUT}<h2>Start your journal</h2><p>Add what you eat, take and do. Each item becomes a tap-to-check button, so tomorrow you only tick what you repeated.</p>
-      <p>Answer your health history once in More, and Insights starts ranking the drivers that fit you.</p>
+      <p>Answer your health history once in Story, and Insights starts ranking the drivers that fit you.</p>
       <button type="button" class="btn tonal" data-act="demo">Explore with sample data</button></section>`;
   } else h += `<div class="group streak-group">${streakRow()}${colorRow()}</div>`;
   if (!empty) h += quickCheckHtml(d, date);
@@ -266,7 +267,7 @@ function viewToday() {
 function viewTrends() {
   const dates = Object.keys(S.days).sort();
   let h = largeTitle("Trends");
-  if (!dates.length) return h + emptyState("No entries yet", "Your day score, breath readings and stool types chart here after a few days of logging.", "Log today", "tab", `data-tab="today"`);
+  if (!dates.length) return h + emptyState("No entries yet", "Your day score, breath readings and stool types chart here after a few days of logging.", "Log today", "tab", `data-tab="journal"`);
   const end = todayStr(), start = UI.range === 0 ? dates[0] : addDays(end, -UI.range + 1);
   const span = []; for (let d = start; d <= end; d = addDays(d, 1)) span.push(d);
   const scores = span.map(d => dayScore(S.days[d])), valid = scores.filter(v => v != null);
@@ -345,7 +346,7 @@ function bristolChart(span) {
 }
 
 // ---------- Protocols ----------
-function protoStatus(p) { return !p.start ? "draft" : p.start > todayStr() ? "planned" : p.end && p.end < todayStr() ? "ended" : "active"; }
+function protoStatus(p) { return !p.start ? "draft" : p.start > todayStr() ? "planned" : p.result || p.end && p.end < todayStr() ? "ended" : "active"; }
 function viewProtocols() {
   const map = lib();
   const ps = [...S.profile.protocols].sort((a, b) => (b.start || "").localeCompare(a.start || ""));
@@ -409,7 +410,7 @@ function viewDriver(p) {
 // ---------- More ----------
 function viewMore() {
   const answered = INTAKE.filter(q => S.profile.intake[q.k]).length, r = reminder();
-  return largeTitle("More") +
+  return largeTitle("Settings") +
     group("Your profile", navRow({ label: "History & labs", value: `${answered}/${INTAKE.length}`, act: "push", attrs: `data-k="history"` }) +
       navRow({ label: "Nutrition & targets", sub: S.profile.body && S.profile.body.w ? `About ${fmtN(nutritionTargets().T.kcal)} kcal · ${fmtN(nutritionTargets().T.p)} g protein` : "Set targets for eating enough", act: "push", attrs: `data-k="nutrition"` }) +
       navRow({ label: "Test results", sub: "Encrypted on this device", value: String((S.profile.results || []).length || ""), act: "push", attrs: `data-k="results"` }) +
@@ -490,11 +491,11 @@ function viewData() {
     : Store.mode === "demo" ? "You're looking at sample data. Nothing is saved."
     : IN_VIEWER ? "Saved in this browser only. Clearing site data or switching devices loses it, so export backups." : "Saved on this device. Export backups regularly, since uninstalling or clearing site data removes it.";
   return `<div class="spacer"></div>` +
-    group("Storage", `<div class="row prose">${where}</div><div class="row"><span class="row-sub">${n} days · ${S.profile.library.length} items · ${S.profile.protocols.length} protocols</span></div>`) +
+    group("Storage", `<div class="row prose">${where}</div><div class="row"><span class="row-sub">${n} days · ${S.profile.library.length} items · ${S.profile.protocols.length} protocols${famData().people.length ? ` · ${famData().people.length} other ${famData().people.length > 1 ? "people" : "person"}` : ""}</span></div>${famCopy() ? `<button type="button" class="row action" data-act="famCopySave"><span class="row-label">Save the copy from before family journals</span></button>` : ""}`) +
     group("Backup", `<button type="button" class="row action" data-act="export"><span class="row-label">Export backup (.json)</span></button>
       <label class="row action" for="importfile"><span class="row-label">Import backup</span><input type="file" id="importfile" accept="application/json,.json" data-act="import" class="sr"></label>
       ${UI.exportText ? `<div class="row"><textarea id="exporttext" rows="5" readonly>${esc(UI.exportText)}</textarea></div><button type="button" class="row action" data-act="copyExport"><span class="row-label">Copy backup text</span></button>` : ""}`,
-      UI.exportText ? "Saving files isn't available here. Copy this text and keep it somewhere safe." : "Importing replaces what's here with the backup.") +
+      UI.exportText ? "Saving files isn't available here. Copy this text and keep it somewhere safe." : "The backup holds everyone's journals. Importing replaces what's here with the backup.") +
     group("Your checkbox items", CATS.map(c => { const its = S.profile.library.filter(i => i.cat === c.k && !i.hidden); return its.length ? `<div class="row chips-row"><span class="row-sub">${c.name}</span><div class="chips">${its.map(i => `<span class="chip static">${esc(i.name)}<button type="button" class="chip-x" data-act="hideItem" data-id="${i.id}" aria-label="Hide ${esc(i.name)}">${icon("close")}</button></span>`).join("")}</div></div>` : ""; }).join("") || `<div class="row"><span class="row-sub">No items yet.</span></div>`,
       "Hidden items stay in past entries.") +
     (hidden.length ? group("Hidden", `<div class="row chips-row"><div class="chips">${hidden.map(i => `<button type="button" class="chip" data-act="unhideItem" data-id="${i.id}">${icon("plus", "chk")}${esc(i.name)}</button>`).join("")}</div></div>`) : "");
@@ -510,9 +511,9 @@ function viewColor() {
 function viewReminder() {
   const r = reminder(), time = r ? r.time : "20:00";
   return `<div class="spacer"></div>` +
-    group("", switchRow("Daily reminder", "rem-on", "remToggle", !!r, "Flags Today when you haven't logged by this time") +
+    group("", switchRow("Daily reminder", "rem-on", "remToggle", !!r, "Flags the day when you haven't logged by this time") +
       `<label class="row field-row" for="rem-time"><span class="row-label">Time</span><input type="time" id="rem-time" data-act="remTime" value="${esc(time)}"></label>`,
-      "Works while the app is open: the Today tab gets a dot and your streak turns orange.") +
+      "Works while the app is open: the Journal tab gets a dot when the day is still empty.") +
     group("When the app is closed", `<a class="row nav" href="${esc(googleCalUrl(time))}" target="_blank" rel="noopener"><span class="row-main"><span class="row-label">Add to Google Calendar</span><span class="row-sub">Repeats daily at ${esc(fmtTime(time))}</span></span>${icon("chevR", "chev")}</a>` +
       (Store.downloads ? `<button type="button" class="row nav" data-act="ics"><span class="row-main"><span class="row-label">Add to Apple or Outlook Calendar</span><span class="row-sub">Downloads a .ics file</span></span>${icon("chevR", "chev")}</button>` : ""),
       `A calendar event is the most reliable nudge on both iPhone and Android.${IN_VIEWER ? " Its alert links back to your journal." : " When it goes off, open Case File from its own icon. On iPhone, a link opens Safari, which keeps a separate, empty journal."}`);
@@ -525,6 +526,7 @@ function renderSheet() {
   if (!s) { root.innerHTML = ""; resultSheetClosed(); return; }
   let title = "", body = "", form = true, del = "", submitLabel = "";
   if (RESULT_SHEETS.includes(s.k)) ({ title, body, form = true, del = "", submitLabel = "" } = resultSheetParts(s));
+  else if (FAM_SHEETS.includes(s.k)) ({ title, body, form = true, del = "", submitLabel = "" } = famSheetParts(s));
   else if (s.k === "voice") ({ title, body, submitLabel } = voiceSheetParts(s));
   else if (FOOD_SHEETS.includes(s.k)) ({ title, body, form = true, del = "", submitLabel = "" } = foodSheetParts(s));
   else if (s.k === "supp") ({ title, body, form = true, del = "", submitLabel = "" } = suppSheetParts(s));
@@ -576,6 +578,7 @@ function renderSheet() {
         ${protoStatus(p) === "active" ? `<button type="button" class="row action" data-act="endProto" data-id="${p.id}"><span class="row-label">End today</span></button>` : ""}
         <button type="button" class="row action destructive" data-act="askDel" data-id="${p.id}"><span class="row-label">Delete</span></button></div>`;
   }
+  body = famForLine(s) + body;
   const head = form
     ? `<header class="sheet-head"><button type="button" class="textbtn" data-act="closeSheet">Cancel</button><h2 id="sheet-title">${esc(title)}</h2><button type="submit" form="sheetform" class="textbtn strong">${submitLabel || (s.k === "proto" || s.bm || s.r ? "Save" : "Add")}</button></header>`
     : `<header class="sheet-head"><span></span><h2 id="sheet-title">${esc(title)}</h2><button type="button" class="textbtn" data-act="closeSheet">Done</button></header>`;
@@ -590,7 +593,7 @@ function touchDay(date) { return getDay(date, true); }
 function pruneDay(date) {
   const d = S.days[date];
   if (!d) return;
-  const empty = !d.items.length && !Object.keys(d.symptoms).length && !d.bms.length && !d.breath.length && d.overall == null && !d.notes && !d.noBM && !d.period && d.stress == null && !Object.values(d.sleep).some(v => v !== "" && v != null) && !Object.values(d.food).some(v => v !== "" && v != null) && !(d.check && Object.keys(d.check).length);
+  const empty = !d.items.length && !Object.keys(d.symptoms).length && !d.bms.length && !d.breath.length && d.overall == null && !d.notes && !d.noBM && !d.period && d.stress == null && !Object.values(d.sleep).some(v => v !== "" && v != null) && !Object.values(d.food).some(v => v !== "" && v != null) && !d.words && !(d.took && Object.keys(d.took).length) && !(d.check && Object.keys(d.check).length);
   if (empty) delete S.days[date];
 }
 function commitDay(date, rerender) { pruneDay(date); Store.saveDay(date); if (rerender || colorAnnounce()) render(); celebrateStart(); }
@@ -625,7 +628,7 @@ document.addEventListener("click", e => {
     case "push": pushPage({ k: t.dataset.k, id: t.dataset.id, i: t.dataset.i != null ? Number(t.dataset.i) : undefined, from: pageTitle(page()) }); break;
     case "week": { const n = addDays(UI.date, Number(t.dataset.n)); UI.date = n > todayStr() ? todayStr() : n; render(); break; }
     case "pickday": UI.date = t.dataset.d; render(); break;
-    case "openDay": UI.date = t.dataset.d; UI.tab = "today"; UI.stack = []; render(); window.scrollTo(0, 0); break;
+    case "openDay": UI.date = t.dataset.d; UI.who = "me"; UI.tab = "journal"; UI.stack = []; pushPage({ k: "day", from: "Journal" }); break;
     case "toggle": {
       const d = touchDay(date), id = t.dataset.id, i = d.items.findIndex(x => x.id === id);
       if (i >= 0) d.items.splice(i, 1); else d.items.push(map[id] && map[id].cat === "food" ? newFoodEntry(map[id], date) : map[id] ? suppEntry(map[id]) : { id, dose: "", time: "" });
@@ -647,11 +650,11 @@ document.addEventListener("click", e => {
     }
     case "quality": { const d = touchDay(date); d.sleep.quality = d.sleep.quality === Number(t.dataset.v) ? null : Number(t.dataset.v); commitDay(date, true); break; }
     case "addBM": openSheet({ k: "bm" }); break;
-    case "editBM": openSheet({ k: "bm", bm: clone(getDay(date).bms.find(b => b.id === t.dataset.id)) }); break;
-    case "delBM": { const d = touchDay(date); d.bms = d.bms.filter(b => b.id !== t.dataset.id); commitDay(date); closeSheet(); render(); break; }
+    case "editBM": openSheet({ k: "bm", bm: clone(dayOf(date).bms.find(b => b.id === t.dataset.id)) }); break;
+    case "delBM": { const d = dayOf(date, true); d.bms = d.bms.filter(b => b.id !== t.dataset.id); commitOf(date); closeSheet(); render(); break; }
     case "addBreath": openSheet({ k: "breath" }); break;
-    case "editBreath": openSheet({ k: "breath", r: clone(getDay(date).breath.find(r => r.id === t.dataset.id)) }); break;
-    case "delBreath": { const d = touchDay(date); d.breath = d.breath.filter(r => r.id !== t.dataset.id); commitDay(date); closeSheet(); render(); break; }
+    case "editBreath": openSheet({ k: "breath", r: clone(dayOf(date).breath.find(r => r.id === t.dataset.id)) }); break;
+    case "delBreath": { const d = dayOf(date, true); d.breath = d.breath.filter(r => r.id !== t.dataset.id); commitOf(date); closeSheet(); render(); break; }
     case "closeSheet": closeSheet(); break;
     case "unit": S.profile.settings.unit = t.dataset.v; Store.saveProfile(); render(); break;
     case "reportRange": UI.reportRange = t.dataset.v; render(); break;
@@ -665,14 +668,14 @@ document.addEventListener("click", e => {
     case "libCat": UI.libCat = t.dataset.c; render(); break;
     case "ans": { const k = t.dataset.k, v = t.dataset.v; if (S.profile.intake[k] === v) delete S.profile.intake[k]; else S.profile.intake[k] = v; haptic(); Store.saveProfile(); t.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(S.profile.intake[k] === b.dataset.v))); break; }
     case "askAI": askAI(); break;
-    case "demo": Store.sampleBackup = { S, mode: Store.mode }; S = sampleState(); Store.mode = "demo"; UI.date = todayStr(); UI.tab = "today"; UI.stack = []; render(); window.scrollTo(0, 0); break;
-    case "exitDemo": S = Store.sampleBackup.S; Store.mode = Store.sampleBackup.mode; Store.sampleBackup = null; UI.aiText = ""; UI.stack = []; render(); break;
+    case "demo": Store.sampleBackup = { S, mode: Store.mode }; S = sampleState(); Store.mode = "demo"; goAll(); break;
+    case "exitDemo": S = Store.sampleBackup.S; Store.mode = Store.sampleBackup.mode; Store.sampleBackup = null; UI.aiText = ""; goAll(); break;
     case "export": doExport(); break;
     case "copyCheck": { const txt = protoCheckText(t.dataset.id); navigator.clipboard.writeText(txt).then(() => toast("Copied. Paste it into a message or your notes."), () => toast("Couldn't copy on this device")); break; }
     case "copyExport": { const ta = $("#exporttext"); navigator.clipboard.writeText(UI.exportText).then(() => toast("Copied"), () => { ta.select(); toast("Press Ctrl or Cmd + C to copy"); }); break; }
     case "hideItem": { const it = S.profile.library.find(i => i.id === t.dataset.id); it.hidden = true; Store.saveProfile(); render(); break; }
     case "unhideItem": { const it = S.profile.library.find(i => i.id === t.dataset.id); it.hidden = false; Store.saveProfile(); render(); break; }
-    case "goReminder": UI.tab = "more"; UI.stack = []; pushPage({ k: "reminder", from: "More" }); break;
+    case "goReminder": pushPage({ k: "reminder", from: pageTitle(page()) }); break;
     case "ics": downloadIcs(); break;
     case "copyLayout": { const txt = layoutReport(); navigator.clipboard.writeText(txt).then(() => toast("Report copied"), () => { const el = $("#layout-report"); const rg = document.createRange(); rg.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); toast("Selected: tap Copy"); }); break; }
     case "colorMode": S.profile.settings.color = t.dataset.v; Store.saveProfile(); haptic(); render(); break;
@@ -744,12 +747,13 @@ document.addEventListener("submit", e => {
 
 function submitSheet(fd) {
   const s = UI.sheet, date = UI.date;
+  if (FAM_SHEETS.includes(s.k)) { submitFamSheet(fd); return; }
   if (RESULT_SHEETS.includes(s.k)) { submitResultSheet(fd); return; }
   if (s.k === "voice") { submitVoiceSheet(fd); return; }
   if (FOOD_SHEETS.includes(s.k)) { submitFoodSheet(fd); return; }
   if (s.k === "supp") { submitSuppSheet(fd); return; }
   if (s.k === "bm") {
-    const day = touchDay(date), b = s.bm || { id: newId() };
+    const day = dayOf(date, true), b = s.bm || { id: newId() };
     Object.assign(b, { time: fd.get("time") || "", bristol: fd.get("bristol") ? Number(fd.get("bristol")) : null, size: BM_SIZE[fd.get("size")] ? fd.get("size") : "" });
     BM_FLAGS.forEach(([k]) => { b[k] = fd.get(k) === "on"; });
     b.complete = BM_COMPLETE[fd.get("complete")] ? fd.get("complete") : "";
@@ -761,7 +765,7 @@ function submitSheet(fd) {
   } else if (s.k === "breath") {
     const h2 = num(fd.get("h2")), ch4 = num(fd.get("ch4"));
     if (h2 == null && ch4 == null) { toast("Enter an H₂ or CH₄ value"); return; }
-    const day = touchDay(date), ctx = fd.get("ctx") === "fasting" ? "fasting" : "post";
+    const day = dayOf(date, true), ctx = fd.get("ctx") === "fasting" ? "fasting" : "post";
     const r = { id: (s.r && s.r.id) || newId(), time: fd.get("time") || "", ctx, ch: ctx === "fasting" ? "" : fd.get("ch") || "", mins: num(fd.get("mins")), h2, ch4 };
     const i = day.breath.findIndex(x => x.id === r.id);
     if (i >= 0) day.breath[i] = r; else day.breath.push(r);
@@ -769,14 +773,15 @@ function submitSheet(fd) {
   } else if (s.k === "proto") {
     const ids = fd.getAll("items");
     String(fd.get("newitem") || "").split(",").map(x => x.trim()).filter(Boolean).forEach(n => { const it = addLibraryItem(n, fd.get("newcat")); if (!ids.includes(it.id)) ids.push(it.id); });
-    const p = { id: s.ed.id || newId(), name: String(fd.get("name")).trim(), kind: fd.get("kind"), start: fd.get("start"), end: fd.get("end") || "", itemIds: ids, notes: String(fd.get("notes") || "") };
+    const p = { ...(S.profile.protocols.find(x => x.id === s.ed.id) || {}), id: s.ed.id || newId(), name: String(fd.get("name")).trim(), kind: fd.get("kind"), start: fd.get("start"), end: fd.get("end") || "", itemIds: ids, notes: String(fd.get("notes") || "") };
     if (s.ed.experiment) p.experiment = s.ed.experiment;
+    if (!p.end || p.end > todayStr()) { delete p.result; delete p.resultNote; delete p.retest; } // running again
     if (p.end && p.end < p.start) { toast("The end date is before the start date"); return; }
     const i = S.profile.protocols.findIndex(x => x.id === p.id);
     if (i >= 0) S.profile.protocols[i] = p; else S.profile.protocols.push(p);
     Store.saveProfile(); closeSheet(); render(); toast("Protocol saved"); return;
   }
-  haptic(); commitDay(date); closeSheet(); render();
+  haptic(); commitOf(date); closeSheet(); render();
 }
 
 document.addEventListener("keydown", e => { if (e.key === "Escape" && UI.sheet) closeSheet(); });
@@ -856,7 +861,9 @@ function doImport(file) {
       const j = JSON.parse(r.result);
       if (!j.profile || !j.days) throw new Error("bad");
       if (Store.mode === "demo") { toast("Exit sample data first, then import"); return; }
+      const fam = S.profile.family; // a backup from before family journals must not wipe them
       S = { profile: Object.assign(blankProfile(), j.profile), days: j.days };
+      if (!S.profile.family && fam) S.profile.family = fam;
       await Store.saveAll();
       render(); toast(`Imported ${Object.keys(S.days).length} days`);
     } catch (e) { toast("That file isn't a Case File backup."); }
@@ -908,12 +915,12 @@ function viewLayout() {
   checkLayout();
   return `<div class="spacer"></div>` + group("What this phone reports", `<div class="row"><pre class="report" id="layout-report">${esc(layoutReport())}</pre></div>
       <button type="button" class="row action" data-act="copyLayout"><span class="row-label">Copy report</span></button>`,
-    "To test: go to Today, scroll up and down until the page slides sideways, then come back here and copy the report. It only measures the screen; nothing is sent anywhere.");
+    "To test: go to Journal, scroll up and down until the page slides sideways, then come back here and copy the report. It only measures the screen; nothing is sent anywhere.");
 }
 
 // ---------- boot ----------
 // Wait for every script (results.js, voice.js load after this one) before the first full render.
-function boot() { render(); Store.init().then(() => { UI.loading = false; render(); }); }
+function boot() { render(); Store.init().then(() => { famKeepCopy(); UI.loading = false; render(); }); }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else setTimeout(boot, 0);
 let lastDue = null;
 setInterval(() => { if (UI.loading) return; const due = reminderDue(); if (due !== lastDue) { lastDue = due; refreshStreak(); } }, 60000);

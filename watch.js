@@ -431,6 +431,6 @@ document.addEventListener("click", e => {
     case "wCrave": save(c => { c.crave = c.crave === Number(v) ? null : Number(v); }); break;
     case "wSweet": save(c => { c.sweets = c.sweets === v ? null : v; }); break;
     case "wEv": save(c => { const ev = c.ev || []; c.ev = ev.includes(v) ? ev.filter(x => x !== v) : [...ev, v]; }); break;
-    case "wDone": S.profile.watchSeen = { ...wSeen(), [t.dataset.key]: todayStr() }; Store.saveProfile(); haptic(); render(); toast("Noted. It stays in Insights, under Relapse watch."); break;
+    case "wDone": S.profile.watchSeen = { ...wSeen(), [t.dataset.key]: todayStr() }; Store.saveProfile(); haptic(); render(); toast("Noted. It stays under Relapse watch."); break;
   }
 });

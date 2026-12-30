@@ -47,6 +47,7 @@ function reportDayLines(date, map) {
   const sl = d.sleep || {}, life = [sl.hours != null && sl.hours !== "" ? `sleep ${sl.hours} h` : "", sl.quality ? `sleep quality ${sl.quality}/5` : "", sl.wakes != null && sl.wakes !== "" ? `${sl.wakes} night wakings` : "", typeof d.stress === "number" ? `stress ${d.stress}/10` : "", d.period ? "period day" : ""].filter(Boolean);
   if (life.length) L.push(`- ${life.join(", ").replace(/^\w/, c => c.toUpperCase())}`);
   if (d.check) { const c = d.check, x = [c.crave != null ? `cravings ${["none", "some", "strong"][c.crave]}` : "", c.sweets ? `sweets ${c.sweets === "y" ? "yes" : "no"}` : "", ...(c.ev || []).map(k => W_EV[k] ? W_EV[k].n.toLowerCase() : k)].filter(Boolean); if (x.length) L.push(`- Quick check: ${x.join(", ")}`); }
+  if (d.words && d.words.trim()) L.push(`- In my words: ${d.words.trim().replace(/\s*\n+\s*/g, " / ")}`);
   if (d.notes && d.notes.trim()) L.push(`- Notes: ${d.notes.trim().replace(/\s*\n+\s*/g, " / ")}`);
   return L;
 }

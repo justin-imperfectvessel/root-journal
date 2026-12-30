@@ -47,7 +47,7 @@ function dayNext(date, R) {
   if (top) return top.act;
   const ft = foodTests().find(t => ftStatus(t, next) === "running");
   if (ft) return ftTodayText(ft, next).replace(/^Today: (\w)/, (m, c) => c.toUpperCase());
-  if ((S.profile.visit || {}).next === next) return "It's your naturopath visit. Open Visit prep in Insights before you go.";
+  if ((S.profile.visit || {}).next === next) return "It's your naturopath visit. Open Visit prep in Story before you go.";
   const ev = ((d.check || {}).ev || []).map(k => W_EV[k]).filter(Boolean).sort((a, b) => b.w - a.w)[0];
   if (ev) return ev.act;
   const have = new Set(d.items.map(i => i.id));
@@ -155,7 +155,7 @@ function viewCheckin() {
 
 // ---------- events ----------
 function wrapJump(id, tries = 12) {
-  const el = !UI.stack.length && document.getElementById(id);
+  const el = page() && page().k === "day" && document.getElementById(id);
   if (el) el.scrollIntoView({ block: "start" }); else if (tries) setTimeout(() => wrapJump(id, tries - 1), 50);
 }
 document.addEventListener("click", e => {
@@ -164,7 +164,7 @@ document.addEventListener("click", e => {
   const v = t.dataset.v, date = UI.date;
   switch (t.dataset.act) {
     case "wrapOpen": UI.date = t.dataset.date; pushPage({ k: "wrap", date: t.dataset.date }); break;
-    case "wrapGo": goBack(); setTimeout(() => wrapJump(t.dataset.to), 30); break;
+    case "wrapGo": UI.who = "me"; UI.tab = "journal"; UI.stack[UI.stack.length - 1] = { k: "day", from: "Journal" }; render(); window.scrollTo(0, 0); setTimeout(() => wrapJump(t.dataset.to), 30); break;
     case "wrapStress": touchDay(date).stress = Number(v); haptic(); commitDay(date, true); break;
     case "wrapSkipAll": { const d = touchDay(date); d.skip = [...new Set([...(d.skip || []), ...missingFor(date, true).map(m => m.key)])]; commitDay(date, true); break; }
     case "wrapDone": {
@@ -185,6 +185,6 @@ document.addEventListener("input", e => { if (e.target.id === "ci-ask") UI.ciAsk
 document.addEventListener("change", e => { if (e.target.id === "ci-ask") { const ta = $("#ci-text"); if (ta) ta.value = checkinText(); } });
 // coming back to the app in the evening shows the wrap-up without a restart
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible" || UI.loading || UI.tab !== "today" || page() || UI.sheet || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "")) return;
+  if (document.visibilityState !== "visible" || UI.loading || (UI.who !== "all" && (UI.who !== "me" || UI.tab !== "journal")) || page() || UI.sheet || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "")) return;
   if (!!wrapCardHtml(UI.date) !== !!$(".wrap-card")) render();
 });

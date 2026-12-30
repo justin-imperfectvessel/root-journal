@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script>window.APP_BUILD = "2026-12-27 22:13";</script>
+<script>window.APP_BUILD = "2026-12-30 17:33";</script>
 <title>Case File</title>
 <meta name="description" content="Build the case for your gut: a daily SIBO/IMO journal with experiments, breath tracking, protocol comparisons and a root-cause finder.">
 <meta name="theme-color" content="#FFFFFF">
@@ -78,7 +78,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .spacer { height: 10px; }
 
 /* tab bar */
-#tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+#tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
   background: var(--paper); border-top: var(--line) solid var(--ink); }
 .tabbtn { height: var(--tab-h); border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 3px; color: var(--ink-3); cursor: pointer; padding: 0; }
@@ -541,6 +541,28 @@ input.filled { background: var(--pop) !important; border-radius: 6px; padding: 2
   .mood span { font-size: 12px; }
   .sheet-head h2 { font-size: 22px; }
 }
+/* family journals */
+.no-tabs #screen { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
+.fam-who { font-size: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 54vw; } .fam-who b { font-weight: 700; }
+.fam-card { margin-bottom: 14px; } .fam-acts { gap: 8px; } .fam-acts .row-sub { flex: 1; } .fam-acts .btn.small, .fam-pills .fchip { min-height: 44px; }
+.fam-say { display: block; width: 100%; min-height: 118px; border: 0; padding: 14px 16px; background: var(--paper); font-size: 17px; line-height: 1.45; resize: vertical; outline-offset: -4px; } .fam-say::placeholder { color: var(--ink-2); }
+.fam-say + .row { border-top: var(--line-thin) solid var(--rule); }
+.fam-adds { display: grid; gap: var(--line); background: var(--ink); border-top: var(--line) solid var(--ink); } .fam-adds button { border: 0; background: var(--paper); min-height: 48px; font-weight: 700; font-size: 15px; padding: 0 4px; cursor: pointer; }
+.fam-two { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin: -14px 0 24px; }
+.fam-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .row > .fam-pills { margin-top: 0; }
+.fam-chip { border-radius: 20px; text-align: left; display: block; } .fam-chip small { display: block; font-weight: 500; font-size: 13px; color: var(--ink-2); line-height: 1.15; } .fam-chip.off { text-decoration: line-through; border-style: dashed; color: var(--ink-2); }
+.fam-tag { display: inline-block; border: var(--line-thin) solid var(--ink); border-radius: 999px; font-size: 13px; font-weight: 700; padding: 0 9px; margin-left: 8px; vertical-align: 1px; } .fam-tag.on { background: var(--ink); color: var(--paper); }
+.fam-clip { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.fam-mark { width: 24px; height: 24px; flex: none; border: var(--line) solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; line-height: 1; align-self: start; } .fam-mark.on { background: var(--ink); color: var(--paper); }
+.fam-bar { display: block; height: 10px; border: var(--line) solid var(--ink); border-radius: 9px; margin: 8px 0 4px; overflow: hidden; } .fam-bar i { display: block; height: 100%; background: var(--ink); }
+.fam-why { font-size: 15px; color: var(--ink-2); margin-top: 8px; } .fam-why b { display: block; color: var(--ink); }
+.fam-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } .fam-vs span { min-width: 0; } .fam-vs small { display: block; font-size: 14px; color: var(--ink-2); } .fam-vs b { font: 400 28px/1.05 var(--display); display: block; overflow-wrap: anywhere; }
+.fam-ev { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; font-size: 15px; margin-top: 6px; } .fam-ev span { color: var(--ink-2); }
+.fam-dark .list { background: var(--ink); } .fam-dark .row-label, .fam-dark .row-sub { color: var(--paper); }
+.fam-steps { display: flex; gap: 6px; margin: 4px 0 14px; } .fam-steps i { flex: 1; height: 6px; border: var(--line) solid var(--ink); border-radius: 9px; } .fam-steps .on { background: var(--ink); }
+.fam-for { margin-bottom: 12px; } .fam-for b { color: var(--ink); } .fam-err { color: var(--ink); font-weight: 700; }
+.sheet .row-main > input, .sheet .row-main > select { margin-top: 8px; width: 100%; }
+@media (min-width: 900px) { .no-tabs #screen { padding-left: 0; } }
 @media (min-width: 900px) {
   #tabbar { top: 0; right: auto; width: 92px; grid-template-columns: none; grid-auto-rows: 76px; align-content: start; padding: calc(env(safe-area-inset-top, 0px) + 60px) 0 0 env(safe-area-inset-left, 0px); border-top: 0; border-right: var(--line) solid var(--ink); }
   .tabbtn { height: 76px; }
@@ -582,6 +604,7 @@ input.filled { background: var(--pop) !important; border-radius: 6px; padding: 2
 <script src="results.js"></script>
 <script src="voice.js"></script>
 <script src="wrapup.js"></script>
+<script src="family.js"></script>
 
 </body>
 </html>

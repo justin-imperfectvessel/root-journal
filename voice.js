@@ -1,7 +1,7 @@
 /* Case File — "Tell me about your day" and the "Still missing" card.
    Speech becomes text through the phone's own keyboard dictation; parser.js turns the
    text into proposals on this device; the person reviews them; only confirmed entries
-   are saved. The transcript lives in memory while the sheet is open and is never stored. */
+   are saved, along with the words themselves (day.words). Audio is never stored. */
 
 const VOICE_SECTIONS = [
   ["Food & drink", p => p.kind === "item" && p.cat === "food"], ["Supplements", p => p.kind === "item" && p.cat === "supp"],
@@ -64,14 +64,12 @@ function voiceSheetParts(s) {
     <p class="sheet-text">Talk through your day: food and drinks, supplements and meds, symptoms and how bad they were, BMs, sleep, stress and FoodMarble numbers. ${sttSupported() ? "Tap <strong>Talk</strong>, or the microphone on your keyboard." : "Tap the microphone on your keyboard to dictate."}</p>
     ${sttSupported() ? `<div id="stt-area">${sttHtml()}</div>` : ""}
     <div class="list"><div class="row"><textarea id="voice-text" name="text" rows="9" placeholder="Slept about 7 hours, woke up once. Eggs and toast with coffee at 8. Took berberine and magnesium. Bloating about a 4. BM around 9, type 4. Fasting methane 6. Stress was a 3.">${esc(s.text)}</textarea></div></div>
-    <p class="group-f">Read on this phone. What you say isn't stored; only the entries you confirm are saved to ${UI.date === todayStr() ? "today" : esc(fmtDate(UI.date))}.</p>` };
+    <p class="group-f">Read on this phone. Your words and the entries you confirm are saved to ${UI.date === todayStr() ? "today" : esc(fmtDate(UI.date))}.</p>` };
   const groups = VOICE_SECTIONS.map(([name, test]) => [name, s.proposals.filter(test)]).filter(([, ps]) => ps.length);
   const kept = s.proposals.filter(p => s.keep[p.pid]).length, unsure = s.proposals.filter(p => p.uncertain && s.keep[p.pid]).length;
   let body = `<p class="sheet-text">${s.proposals.length ? `Found ${s.proposals.length} entr${s.proposals.length === 1 ? "y" : "ies"}.${unsure ? ` ${unsure} marked <strong>Check</strong> ${unsure === 1 ? "is a guess" : "are guesses"}; fix or untick ${unsure === 1 ? "it" : "them"}.` : ""}` : "Nothing recognisable yet. Go back and add a little more detail."}</p>`;
   for (const [name, ps] of groups) body += `<h3 class="sheet-h3">${name}</h3><div class="list">${ps.map(p => proposalRow(p, s)).join("")}</div>`;
-  if (s.unparsed.length) body += `<h3 class="sheet-h3">Didn't catch these</h3><div class="list">${s.unparsed.map((u, i) => `<div class="row vrow ${s.notes[i] ? "on" : "off"}">
-      <button type="button" class="vcheck" data-act="voiceNote" data-i="${i}" aria-pressed="${!!s.notes[i]}" aria-label="Add to notes">${icon("check")}</button>
-      <span class="row-main"><span class="row-label">"${esc(u)}"</span><span class="row-sub">${s.notes[i] ? "Will be added to notes" : "Tick to add to notes"}</span></span></div>`).join("")}</div>`;
+  if (s.unparsed.length) body += `<h3 class="sheet-h3">Kept in your words</h3><div class="list">${s.unparsed.map(u => `<div class="row"><span class="row-sub">"${esc(u)}"</span></div>`).join("")}</div>`;
   body += `<button type="button" class="btn tonal block" data-act="voiceBack">Edit what I said</button>`;
   return { title: "Check your day", submitLabel: kept ? `Save ${kept}` : "Save", body };
 }
@@ -141,10 +139,12 @@ function submitVoiceSheet(fd) {
   syncMealTiming(d);
   d.bms.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
   d.breath.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+  const words = s.text.trim();
+  if (words) d.words = [d.words, words].filter(Boolean).join("\n");
   s.text = ""; s.proposals = []; s.unparsed = [];
   Store.saveProfile(); haptic(); commitDay(date); closeSheet();
-  UI.tab = "today"; UI.stack = []; render(); window.scrollTo(0, 0);
-  toast(n ? `Added ${n} entr${n === 1 ? "y" : "ies"} to your journal` : "Nothing was added");
+  setDraft(""); UI.who = "me"; UI.tab = "journal"; UI.stack = []; render(); window.scrollTo(0, 0);
+  toast(n ? `Added ${n} entr${n === 1 ? "y" : "ies"} to your journal` : "Saved in your words");
 }
 
 // ---------- Still missing ----------
